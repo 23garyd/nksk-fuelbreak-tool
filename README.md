@@ -45,6 +45,37 @@ Scaevola taccada (naupaka kahakai) now uses the **NRCS climatic-elevation envelo
 This makes naupaka the recommended mid-tier species along many more coastal segments; the
 per-segment species assignments in `data/segments.geojson` reflect this automatically.
 
+## Priority scoring (decision support)
+
+The tool also ranks where to act first. The NKSK area is divided into 114 reporting units
+(management unit × landowner), and each unit carries six 0–100 decision inputs from the
+project's decision-support team: wildfire vulnerability, nearshore vulnerability,
+conservation values, community values, responsive management logistics, and
+preventative management logistics.
+
+Managers weight what matters to them. One branch is the anchor; the others get a 0–9
+slider (9 = as important as the anchor, 0 = ignore), and each unit's score is
+
+    score = Σ_branches W_b × ( Σ_criteria w_c × u_c )
+
+where `u_c` is the input rescaled to 0–1 and the weights are normalised so the score stays
+on 0–1. Criteria with no data for a unit drop out and the remaining weights are
+renormalised rather than treated as zero.
+
+- **Road segments inherit priority from the land around them.** Units are split along
+  roads, so most segments sit on a boundary. Each segment is buffered 30 m and scored as
+  the area-weighted mean of the units it overlaps.
+- **Plans can be built in priority order.** "Priority score (high first)" is one of the plan
+  rules, alongside cheapest per hectare and per plant.
+- **The colour scale adapts to the current weights.** It is centred on the median score and
+  clipped at the 2nd and 98th percentiles, so a change in weights is visible on the map.
+- The weights are part of the URL hash, like every other setting.
+
+`dst/dst_config.py` is the only file to edit when new inputs arrive;
+`python dst/build_dst_data.py` rebuilds `data/dst/`, and the page reads criteria, labels
+and "awaiting data" status from there. Add `?dstdemo=1` to the URL to exercise the layer
+with synthetic values.
+
 ## Map layers
 
 - **Road segments** — 280 candidate segments, colored by the selected metric (total cost,
